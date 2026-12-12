@@ -1,8 +1,8 @@
-# Rampe 04: Architektur und Umsetzungsplan
+# Slipway 04: Architektur und Umsetzungsplan
 
 Status: Entwurf · 12.12.2026
 
-## Entscheidung Zielplattform (Vorschlag für ADR-Rampe-1)
+## Entscheidung Zielplattform (Vorschlag für ADR-Slipway-1)
 
 | Option | Für | Gegen | Bewertung |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Der Deploy-Agent kapselt die Plattform hinter `target.kind`. Ein Wechsel auf Arg
 | Baustein | Entscheidung |
 |---|---|
 | Soll-Zustand, Promotion | Git + PR (kein Werkzeug) |
-| Richtlinie | `rampe check` (Python) mit Regeln als Plug-ins; Rego wäre möglich, aber die Regeln sind API-Abfragen |
+| Richtlinie | `slipway check` (Python) mit Regeln als Plug-ins; Rego wäre möglich, aber die Regeln sind API-Abfragen |
 | Deploy-Agent Compose | Eigenbau schlank (SSH, `docker compose`, Health-Polling, Blue/Green über Traefik-Labels) |
 | Argo CD / Rollouts | einbinden in Stufe 2 |
 | Feature-Flags | flagd + OpenFeature-SDKs (Java, TS, Python) |
@@ -27,14 +27,14 @@ Der Deploy-Agent kapselt die Plattform hinter `target.kind`. Ein Wechsel auf Arg
 ## Aufbau
 
 ```
-rampe/
-  src/rampe/
+slipway/
+  src/slipway/
     cli.py              # check | promote | deploy | rollback | migrations | notes | probe
     policy/             # provenance.py, tests.py, security.py, gate3.py, error_budget.py
     agent/compose_ssh.py
     flags.py
     events.py
-  environments/         # dev/, staging/, production/ (oder eigenes Repo rampe-environments)
+  environments/         # dev/, staging/, production/ (oder eigenes Repo slipway-environments)
   flags/
   .github/workflows/    # check.yml (PR), deploy.yml (nach Merge), probe.yml (vierteljährlich)
   docs/rollback-probe.md
@@ -46,16 +46,16 @@ Das Umgebungs-Repo bekommt Branch-Schutz: Merge nach `main` nur mit grünem `che
 
 | M | Inhalt | Fertig, wenn |
 |---|---|---|
-| M0 | Specs frei, ADR-Rampe-1 entschieden, Übernahme von `deploy.yml` und `deploy/environments` | Dateien in sdlc-plattform entfernt, Verweise angepasst |
-| M1 | Umgebungsdateien, `rampe check` (Regeln 1–4), Compose-Agent, Health, Rollback, `release.*` gegen **lokale** `staging` | AK-1, AK-2, AK-3, AK-4, AK-7 grün im Golden Path |
+| M0 | Specs frei, ADR-Slipway-1 entschieden, Übernahme von `deploy.yml` und `deploy/environments` | Dateien in sdlc-plattform entfernt, Verweise angepasst |
+| M1 | Umgebungsdateien, `slipway check` (Regeln 1–4), Compose-Agent, Health, Rollback, `release.*` gegen **lokale** `staging` | AK-1, AK-2, AK-3, AK-4, AK-7 grün im Golden Path |
 | M2 | Echter `staging`-Server, Bot-PRs, Blue/Green, Migrationsprüfung, Rollback-Probe | Erster echter `release.deployed` aus einer Server-Umgebung |
 | M3 | Regel 5 (Fehlerbudget), Flags, Release-Notizen, `production` mit Gruppe `release` | AK-5, AK-6 grün; erstes `production`-Release mit Nachweis ohne Lücken |
-| M4 (Option) | Argo CD + Rollouts (Canary mit Analyse aus Leitstand-Metriken) | nach ADR |
+| M4 (Option) | Argo CD + Rollouts (Canary mit Analyse aus Sentinel-Metriken) | nach ADR |
 
 ## Abhängigkeiten
 
-- Werkbank M2 (Provenance in CI). Bis dahin gilt Regel 1 nur für `production` und blockiert dort.
-- Testfeld M2, Schild M2 (Gate-APIs), Leitstand M2 (Fehlerbudget-API).
+- Foundry M2 (Provenance in CI). Bis dahin gilt Regel 1 nur für `production` und blockiert dort.
+- Crucible M2, Aegis M2 (Gate-APIs), Sentinel M2 (Fehlerbudget-API).
 - Zielserver und GitHub-Environments (offener Betriebspunkt seit 26.11.).
 - sdlc-contracts: `release.blocked`, Schemaerweiterungen, Lückencodes.
 
