@@ -5,6 +5,7 @@
 > **Lokale Testkonten:** Nicht anwendbar. Dieses Repository enthaelt derzeit
 > Spezifikationen, keine laufende App oder Login-Seite; Release-Beispiele sind
 > Konfiguration und keine Benutzerkonten.
+> [Lokaler Testdaten- und Funktionsumfang](docs/local-demo.md).
 
 **Einstieg:** [Einführung](INTRODUCTION.md) · [Architekturbild](docs/overview.svg) · [Anforderungen](specs/02-anforderungen.md) · [Umsetzungsplan](specs/04-architektur-und-plan.md)
 

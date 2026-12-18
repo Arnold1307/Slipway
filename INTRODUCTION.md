@@ -28,3 +28,9 @@ bereits nachgewiesenen Produktionsdeploy.
 [Anforderungen](specs/02-anforderungen.md) ·
 [Schnittstellen](specs/03-schnittstellen-und-ereignisse.md) ·
 [Plan](specs/04-architektur-und-plan.md)
+
+## Lokale Testdaten
+
+Dieses Spezifikations-Repository hat keine Runtime, Nutzerkonten oder Login-
+Oberfläche. Release-Konfigurationen in den Specs sind keine ausgeführten
+Deployments; siehe [docs/local-demo.md](docs/local-demo.md).
