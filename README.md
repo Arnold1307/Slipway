@@ -2,6 +2,10 @@
 
 ![Geplanter Release- und Gate-Fluss](docs/overview.svg)
 
+> **Lokale Testkonten:** Nicht anwendbar. Dieses Repository enthaelt derzeit
+> Spezifikationen, keine laufende App oder Login-Seite; Release-Beispiele sind
+> Konfiguration und keine Benutzerkonten.
+
 **Einstieg:** [Einführung](INTRODUCTION.md) · [Architekturbild](docs/overview.svg) · [Anforderungen](specs/02-anforderungen.md) · [Umsetzungsplan](specs/04-architektur-und-plan.md)
 
 > **Name:** Helling: von hier läuft das Schiff vom Stapel, kontrolliert und umkehrbar. (Arbeitstitel bis 12.12.2026: Rampe)
