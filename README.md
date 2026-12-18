@@ -1,5 +1,9 @@
 # Slipway – Auslieferung, Umgebungen und Release
 
+![Geplanter Release- und Gate-Fluss](docs/overview.svg)
+
+**Einstieg:** [Einführung](INTRODUCTION.md) · [Architekturbild](docs/overview.svg) · [Anforderungen](specs/02-anforderungen.md) · [Umsetzungsplan](specs/04-architektur-und-plan.md)
+
 > **Name:** Helling: von hier läuft das Schiff vom Stapel, kontrolliert und umkehrbar. (Arbeitstitel bis 12.12.2026: Rampe)
 
 > Status: **Entwurf** (Specs zur Freigabe, kein Code) · Phase 8 der SDLC-Kette · Angelegt 12.12.2026 · Herkunft: WS-22, WS-12 A-9 bis A-11 · Entscheidung: `sdlc-plattform/adr/ADR-005-phasenprojekte.md`

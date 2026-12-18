@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="title desc">
+  <title id="title">Slipway: geplanter Auslieferungsfluss</title>
+  <desc id="desc">Artefakt und Gate-Ergebnisse gehen in eine Deploy-Richtlinie. Nach Promotion folgen Deploy und Health- und Smoke-Prüfung; daraus entstehen Release- oder Rollback-Ereignisse.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#50d4bf"/></marker></defs>
+  <rect width="1200" height="500" rx="24" fill="#101d2e"/>
+  <text x="50" y="58" fill="#f3f8fc" font-family="sans-serif" font-size="30" font-weight="700">SLIPWAY  /  Kontrolliert ausliefern</text>
+  <text x="50" y="89" fill="#a9bdcd" font-family="sans-serif" font-size="17">ZIELBILD · Entwurf, kein Deploy-Agent implementiert</text>
+  <g fill="#1c3045" stroke="#3b6075" stroke-width="2">
+    <rect x="50" y="145" width="225" height="100" rx="14"/><rect x="335" y="145" width="235" height="100" rx="14"/><rect x="630" y="145" width="235" height="100" rx="14"/><rect x="925" y="145" width="225" height="100" rx="14"/>
+    <rect x="335" y="315" width="235" height="95" rx="14"/><rect x="925" y="315" width="225" height="95" rx="14"/>
+  </g>
+  <g font-family="sans-serif" fill="#f3f8fc" font-size="19" font-weight="700">
+    <text x="70" y="181">Artefakt</text><text x="355" y="181">Deploy-Richtlinie</text><text x="650" y="181">Promotion + Deploy</text><text x="945" y="181">Verifikation</text><text x="355" y="350">Gate-Eigentümer</text><text x="945" y="350">Ergebnis</text>
+  </g>
+  <g font-family="sans-serif" fill="#b9cddd" font-size="15">
+    <text x="70" y="211">Foundry · Digest</text><text x="355" y="211">fail closed · Ausnahme</text><text x="650" y="211">Git-PR · Zielumgebung</text><text x="945" y="211">Health · Smoke</text><text x="355" y="380">Tests · Security · SLO</text><text x="945" y="380">Release / Rollback</text>
+  </g>
+  <g fill="none" stroke="#50d4bf" stroke-width="3" marker-end="url(#arrow)"><path d="M275 195H335"/><path d="M570 195H630"/><path d="M865 195H925"/><path d="M452 315V245"/><path d="M1037 245V315"/></g>
+  <text x="50" y="458" fill="#8fa9bb" font-family="sans-serif" font-size="15">SpecLab Gate 3 · Sentinel Fehlerbudget · Ereignisse an nachgelagerte Systeme · echter Zielserver offen</text>
+</svg>

@@ -1,5 +1,9 @@
 # Slipway 04: Architektur und Umsetzungsplan
 
+## Dokumentation
+
+[README](../README.md) · [Einführung](../INTRODUCTION.md) · [Architekturbild](../docs/overview.svg)
+
 Status: Entwurf · 12.12.2026
 
 ## Entscheidung Zielplattform (Vorschlag für ADR-Slipway-1)

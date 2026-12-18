@@ -1,5 +1,9 @@
 # Slipway 01: Vision und Abgrenzung
 
+## Dokumentation
+
+[README](../README.md) · [Einführung](../INTRODUCTION.md) · [Architekturbild](../docs/overview.svg)
+
 Status: Entwurf · 12.12.2026 · Löst WS-22 ab (A-1 bis A-7); übernimmt aus WS-12 A-9 (Deploy-Teil), A-10 (Expand/Contract), A-11 (Rollback)
 
 ## Problem

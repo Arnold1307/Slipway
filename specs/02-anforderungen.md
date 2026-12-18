@@ -1,5 +1,9 @@
 # Slipway 02: Anforderungen und Akzeptanzkriterien
 
+## Dokumentation
+
+[README](../README.md) · [Einführung](../INTRODUCTION.md) · [Architekturbild](../docs/overview.svg)
+
 Status: Entwurf · 12.12.2026
 
 ## Anforderungen
