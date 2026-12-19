@@ -57,3 +57,9 @@ Python 3.12 (CLI `slipway`: Richtlinie, Promotion, Deploy-Agent), wiederverwendb
 ## Stand
 
 Nur Specs. Übernimmt in M1 `sdlc-plattform/.github/workflows/deploy.yml`, `sdlc-plattform/deploy/environments/` und `sdlc-plattform/docs/rollback-probe.md`. Blocker seit 13.11.: kein echter Zielserver, `release.deployed` nur simuliert.
+
+## Engineering-Leitfaden und Agenten
+
+- [Engineering- und Spezifikationsleitfaden](docs/engineering-guide.md)
+- [Agent-Anweisungen](AGENTS.md)
+- [Skills](.agents/skills/) und [Agents](.agents/agents/)
