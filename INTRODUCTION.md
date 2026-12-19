@@ -34,3 +34,9 @@ bereits nachgewiesenen Produktionsdeploy.
 Dieses Spezifikations-Repository hat keine Runtime, Nutzerkonten oder Login-
 Oberfläche. Release-Konfigurationen in den Specs sind keine ausgeführten
 Deployments; siehe [docs/local-demo.md](docs/local-demo.md).
+
+## Engineering-Leitfaden und Agenten
+
+- [Engineering- und Spezifikationsleitfaden](docs/engineering-guide.md)
+- [Agent-Anweisungen](AGENTS.md)
+- [Skills](.agents/skills/) und [Agents](.agents/agents/)
