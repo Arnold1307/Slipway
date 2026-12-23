@@ -6,6 +6,12 @@ Slipway fragt vor jedem Deploy: Herkunft bestätigt, Tests grün, Sicherheits-Ga
 
 Status: **erste Version (0.1.0)**, Kommandozeile und GitHub Action, noch ohne Einsatz in einem fremden Team · Phase 8 der SDLC-Kette · MIT
 
+## So sieht es aus
+
+![Slipway-Demo: Deploy ohne Belege blockiert, mit Belegen erlaubt](docs/screenshots/demo.png)
+
+**Was du siehst:** Dasselbe Artefakt, zwei Entscheidungen. Ohne Belege ist der Deploy blockiert, mit allen sechs Belegen erlaubt. Unten findet Slipway eine Migration, die einen Rollback brechen würde. Alle Daten sind erfunden.
+
 ## In zwei Minuten ausprobieren
 
 Braucht Python 3.12 oder neuer. Kein Server, kein Konto.
@@ -55,6 +61,13 @@ steps:
 - Die Freigabe aus SpecLab und das Fehlerbudget kommen als Datei, nicht über eine Live-Abfrage.
 - Datenbankänderungen macht ein Rollback nicht rückgängig. Deshalb gibt es `migrations`.
 - Kein Einsatz auf einem echten Server belegt, nur lokal.
+
+## Mitwirken und Sicherheit
+
+- **`main` ist geschützt.** Nur der Inhaber `Arnold1307` kann dort pushen oder Pull Requests mergen. Force-Push und Löschen von `main` sind für alle gesperrt.
+- **Änderungen von anderen** laufen über einen eigenen Branch oder Fork und einen Pull Request. Zuständig für das Review ist laut [CODEOWNERS](.github/CODEOWNERS) der Inhaber.
+- **Keine Geheimnisse ins Repo.** `.env`-Dateien und private Schlüssel sind per `.gitignore` ausgeschlossen; Secret Scanning mit Push Protection ist eingeschaltet.
+- **Sicherheitslücken** bitte vertraulich melden: [SECURITY.md](SECURITY.md).
 
 ## Mehr
 
