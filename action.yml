@@ -1,0 +1,22 @@
+name: SDLC Slipway
+description: Auslieferung prüfen, ausrollen und zurückrollen. Exit-Code 1 bei einem Befund bricht den Job ab.
+inputs:
+  args: { description: "Argumente wie auf der Kommandozeile, z. B. migrations db/migration", required: true }
+runs:
+  using: composite
+  steps:
+    - id: python
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: "3.13"
+        update-environment: false
+    - shell: bash
+      env:
+        TOOL_PYTHON: ${{ steps.python.outputs.python-path }}
+        TOOL_ARGS: ${{ inputs.args }}
+      # Die Argumente gehen nie durch die Shell, Sonderzeichen führen also nichts aus.
+      run: |
+        "$TOOL_PYTHON" -m venv "$RUNNER_TEMP/slipway"
+        PATH="$RUNNER_TEMP/slipway/bin:$RUNNER_TEMP/slipway/Scripts:$PATH"
+        python -m pip install --quiet "$GITHUB_ACTION_PATH"
+        python -c 'import os, shlex, sys; from slipway.cli import main; sys.exit(main(shlex.split(os.environ["TOOL_ARGS"])))'

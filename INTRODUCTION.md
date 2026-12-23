@@ -1,42 +1,25 @@
 # Einstieg in Slipway
 
-Slipway soll geprüfte Artefakte anhand ihres Digests kontrolliert in Umgebungen
-ausliefern. Die fachliche Freigabe und die einzelnen Gates bleiben bei ihren
-jeweiligen Eigentümern.
+Was nicht belegt ist, wird nicht ausgeliefert. Geht ein Rollout schief, läuft wieder die vorige Prüfsumme.
 
-![Geplanter Slipway-Fluss](docs/overview.svg)
+1. Die Demo starten: `python demo/run_demo.py`. Sie zeigt den guten und den schlechten Fall.
+2. Das Werkzeug auf ein eigenes Repo loslassen: `slipway migrations backend/src/main/resources/db/migration`.
+3. Bei Interesse in die CI nehmen, siehe [README](README.md#in-github-actions).
 
-## Stand und erster Schritt
+Was Slipway nicht kann, steht im [README unter Grenzen](README.md#grenzen).
 
-Dieses Repository enthält **Entwürfe, keinen Slipway-Code**. Ein Deploy-Agent
-oder eine `slipway`-CLI lässt sich hier noch nicht starten. Der bestehende
-Plattform-Workflow und die lokale Staging-Umgebung ersetzen keinen Nachweis
-einer echten Serverauslieferung.
+## Aufbau
 
-1. [Vision und Abgrenzung](specs/01-vision-und-abgrenzung.md) für Verantwortlichkeiten lesen.
-2. [Anforderungen](specs/02-anforderungen.md) durchgehen: gleicher Digest, Gate-Prüfung, Health/Smoke und Rollback.
-3. [Schnittstellen](specs/03-schnittstellen-und-ereignisse.md) und [Plan](specs/04-architektur-und-plan.md) für Verträge, Abhängigkeiten und lokale beziehungsweise echte Zielumgebungen prüfen.
+Code in `src/slipway/`, Tests in `tests/`:
 
-Die Fehlerbudget-Regel ist für einen späteren Meilenstein vorgesehen. Ereignisse
-wie `release.deployed` im Diagramm beschreiben den geplanten Fluss, keinen
-bereits nachgewiesenen Produktionsdeploy.
+- `cli.py`: Deploy nur mit Belegen. Exit-Codes: 0 in Ordnung, 1 blockiert oder Befund, 2 Fehler.
+- `deploy.py`: Ausrollen mit Docker Compose, Gesundheit prüfen, bei Fehlern zurück auf die vorige Version.
+- `environment.py`: Umgebungsdateien: der gewollte Zustand je Dienst und Umgebung.
+- `events.py`: Ereignisse im Umschlag sdlc-event/v1. Werkzeuge schreiben JSON-Zeilen; gesendet wird getrennt.
+- `flags.py`: Feature-Flags im flagd-Format. Jede Flag hat Besitzer und Ablaufdatum.
+- `migrations.py`: Findet Migrationen, nach denen ein Rollback auf die vorige Version bricht.
+- `notes.py`: Release-Notiz aus Commits und ihren Trailern Spec-Ref und Task-Ref.
+- `policy.py`: Deploy-Regeln. Was nicht belegt ist, gilt als nicht erfüllt.
 
-## Dokumentation
-
-[README](README.md) · [Architekturbild](docs/overview.svg) ·
-[Vision](specs/01-vision-und-abgrenzung.md) ·
-[Anforderungen](specs/02-anforderungen.md) ·
-[Schnittstellen](specs/03-schnittstellen-und-ereignisse.md) ·
-[Plan](specs/04-architektur-und-plan.md)
-
-## Lokale Testdaten
-
-Dieses Spezifikations-Repository hat keine Runtime, Nutzerkonten oder Login-
-Oberfläche. Release-Konfigurationen in den Specs sind keine ausgeführten
-Deployments; siehe [docs/local-demo.md](docs/local-demo.md).
-
-## Engineering-Leitfaden und Agenten
-
-- [Engineering- und Spezifikationsleitfaden](docs/engineering-guide.md)
-- [Agent-Anweisungen](AGENTS.md)
-- [Skills](.agents/skills/) und [Agents](.agents/agents/)
+Die [Specs](specs/) beschreiben das Zielbild und sind weiter gefasst als der Code. Regeln für Änderungen stehen im
+[Engineering-Leitfaden](docs/engineering-guide.md).

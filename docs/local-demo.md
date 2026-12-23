@@ -1,11 +1,14 @@
-# Slipway: lokaler Testumfang
+# Slipway: Demo und lokale Daten
 
-Weiterführende Projekt- und Änderungsregeln: [Engineering- und Spezifikationsleitfaden](engineering-guide.md).
+```bash
+pip install -e ".[test]"
+python demo/run_demo.py
+pytest
+```
 
-Slipway ist derzeit ein Spezifikations-Repository. Es gibt keine ausführbare
-Deployment-Runtime, Testkonten oder Login-Oberfläche. YAML-Beispiele und
-Release-Gates in den Specs sind Konfiguration/Entwürfe, keine lokal
-ausgeführten Deployments.
+Die Demo nutzt nur erfundene Daten (`example.org`) und schreibt nach `out/demo`. Der Ordner wird bei jedem Lauf neu
+angelegt und nicht eingecheckt. Weicht ein Schritt vom erwarteten Exit-Code ab, bricht sie ab; die CI führt sie deshalb mit aus.
 
-Ein authentifizierter UI-Screenshot ist nicht anwendbar. Siehe
-[README](../README.md) und [INTRODUCTION](../INTRODUCTION.md).
+Es gibt keine Anwendung mit Login und daher keine Testkonten.
+
+Regeln für Änderungen: [Engineering-Leitfaden](engineering-guide.md) · [README](../README.md)
