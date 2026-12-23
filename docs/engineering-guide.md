@@ -2,7 +2,15 @@
 
 ## Zweck und aktueller Stand
 
-Slipway beschreibt Auslieferung, Umgebungen und Releases in der SDLC-Plattform. Das Repository ist laut [README](../README.md) ein Entwurf mit Spezifikationen, keine laufende Deployment-Plattform. Release- und Umgebungsabläufe beschreiben daher einen Sollzustand.
+Slipway ist ein Kommandozeilen-Werkzeug in Python (`src/slipway/`) mit Tests und Demo. Die Specs beschreiben ein weiter gefasstes Zielbild. Was davon fehlt oder bewusst anders gelöst ist, steht im [README unter Grenzen](../README.md#grenzen).
+
+## Regeln für den Code
+
+- Python 3.12, so wenig Abhängigkeiten wie möglich. Fertige Werkzeuge aufrufen, nicht nachbauen.
+- Neues Verhalten zuerst als Test. `pytest` und `python demo/run_demo.py` müssen grün sein.
+- Fehlt ein Beleg, ist das Ergebnis „nicht belegt“, nie „in Ordnung“.
+- Fremde Eingaben nie durch eine Shell geben, Geheimnisse und Personendaten nie ausgeben.
+- Neue oder geänderte Ereignisse brauchen Schema und Fixture in `sdlc-contracts`.
 
 ## Verbindliche Dokumente
 
@@ -21,9 +29,9 @@ Die [Übersichtsgrafik](overview.svg) ist informativ und muss mit den Specs kons
 2. Änderungen an Anforderungen, Schnittstellen/Ereignissen und Architektur gemeinsam nachvollziehen.
 3. Herkunft und Version von Artefakten sowie Übergänge/Freigaben nur dort konkretisieren, wo die Quellen eine Entscheidung treffen.
 4. Geplante Deployments nicht als laufende Pipelines ausgeben; Geheimnisse, reale Umgebungen und Release-Freigaben nicht erfinden.
-5. Lokale Links prüfen und `git diff --check` ausführen. In diesem Spezifikations-Repository gibt es keine Deployment- oder Integrationstests.
+5. Links prüfen, `pytest`, `python demo/run_demo.py` und `git diff --check` ausführen.
 
 ## Abgrenzung
 
-Der [lokale Testumfang](local-demo.md) dokumentiert, was tatsächlich ausführbar ist. Build-/Artefakt-Erzeugung gehört in Foundry; Slipway beschreibt nachgelagerte Auslieferung und Release-Umgebungen.
+Die [Demo](local-demo.md) zeigt, was lokal läuft. Build-/Artefakt-Erzeugung gehört in Foundry; Slipway beschreibt nachgelagerte Auslieferung und Release-Umgebungen.
 
