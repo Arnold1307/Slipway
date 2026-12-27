@@ -40,7 +40,7 @@ slipway migrations backend/src/main/resources/db/migration
 
 Exit-Codes: `0` in Ordnung, `1` Befund, `2` Fehler im Aufruf oder in einer Datei.
 
-Slipway schreibt Ereignisse nach `sdlc-event/v1` in eine Datei (`--events`). Prüfen und zustellen übernimmt `sdlc-events` aus [sdlc-contracts](https://github.com/Arnold1307/sdlc-contracts).
+Slipway schreibt Ereignisse nach `sdlc-event/v1` zuerst lokal in eine Datei (`--events`). `deploy --deliver-events-to https://…` ruft danach den gemeinsamen `sdlc-events`-Sender aus [sdlc-contracts](https://github.com/Arnold1307/sdlc-contracts) auf; dafür müssen `SDLC_EVENTS_TOKEN` und `SDLC_TENANT_ID` gesetzt und die CLI installiert sein. Fehlt die Zustellung, bleiben Ereignisse lokal und Slipway meldet den Fehler, ohne einen gesunden Deploy zurückzurollen.
 
 **Nachgewiesen:** Lokal mit echtem Docker Compose geprüft: v1.0.0 lief, die defekte v1.1.0 wurde zurückgerollt, der Dienst antwortete wieder.
 
@@ -58,7 +58,7 @@ steps:
 ## Grenzen
 
 - Ziel ist Docker Compose, lokal oder über `docker_host: ssh://…`. Kubernetes übernimmt besser Argo CD.
-- Die Freigabe aus SpecLab und das Fehlerbudget kommen als Datei, nicht über eine Live-Abfrage.
+- Gate 3 wird für `production` ausschließlich live über HTTPS aus SpecLab abgefragt (`gate3_ref` ist ein WorkItem-Key, eine UUID oder Merge-Commit-SHA, nicht die SemVer). Die API-Basis kommt aus `SPECLAB_RELEASE_API`, das separate SpecLab-Bearer-Token aus `SPECLAB_TOKEN`; fehlende oder nicht passende Antworten blockieren. Es gibt keinen dateibasierten CLI-Ersatz für die Produktionsfreigabe. Fehlerbudget und übrige Nachweise kommen weiterhin als Datei bzw. Ereignis.
 - Datenbankänderungen macht ein Rollback nicht rückgängig. Deshalb gibt es `migrations`.
 - Kein Einsatz auf einem echten Server belegt, nur lokal.
 

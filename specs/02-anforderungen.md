@@ -10,7 +10,7 @@ Status: Entwurf · 12.12.2026
 
 ## Anforderungen
 
-- **A-1 Umgebungen als Code.** Ein Umgebungs-Repo (bzw. Ordner `environments/` in diesem Repo) mit `environments/<umgebung>/<dienst>.yaml`: Image-Name, `artifact_digest`, Version, Konfiguration (ohne Geheimnisse), Flags-Datei, Ressourcen. Geheimnisse referenziert, nicht enthalten (Portcullis). Umgebungen: `dev`, `staging`, `production` (Namen wie in `sdlc-plattform/deploy/environments`).
+- **A-1 Umgebungen als Code.** Ein Umgebungs-Repo (bzw. Ordner `environments/` in diesem Repo) mit `environments/<umgebung>/<dienst>.yaml`: Image-Name, `artifact_digest`, Version, bei `production` zusätzlich `gate3_ref` (SpecLab WorkItem-Key, UUID oder Merge-Commit-SHA; getrennt von der SemVer), Konfiguration (ohne Geheimnisse), Flags-Datei, Ressourcen. Geheimnisse referenziert, nicht enthalten (Portcullis). Umgebungen: `dev`, `staging`, `production` (Namen wie in `sdlc-plattform/deploy/environments`).
 - **A-2 Promotion.** `dev` und `staging` werden nach grünem `build.completed` auf `main` automatisch per Bot-PR aktualisiert. `production` nur per PR mit Genehmigung durch die Gruppe `release` (CODEOWNERS) und GitHub-Environment-Schutz. Eine Promotion übernimmt den Digest aus der vorigen Umgebung; ein Digest, der nicht in `staging` lief, darf nicht nach `production`.
 - **A-3 Deploy-Richtlinie.** Vor jedem Deploy prüft `slipway check` und schreibt das Ergebnis in den PR und ins Ereignis:
   1. Provenance des Digests verifiziert, Signer = Foundry-Bau-Workflow (für `staging`/`production`; `dev` erlaubt lokale Builds).

@@ -89,9 +89,15 @@ def _promoted(env: Environment, evidence: Evidence) -> Rule:
 def _gate3(env: Environment, evidence: Evidence) -> Rule:
     if evidence.gate3 is None:
         return Rule("gate3", "unavailable", "keine Antwort aus SpecLab zur Release-Freigabe")
+    expected = env.gate3_ref or env.version
+    if evidence.gate3.get("version") != expected:
+        return Rule("gate3", "fail", f"Freigabe gilt für {evidence.gate3.get('version')}, nicht {expected}")
+    if "status" in evidence.gate3:
+        valid_gate = evidence.gate3.get("gate") == 3
+        approved = valid_gate and evidence.gate3.get("status") == "approved"
+        return Rule("gate3", "pass" if approved else "fail",
+                    "Gate 3 in SpecLab freigegeben" if approved else "Gate 3 in SpecLab nicht freigegeben")
     approved = evidence.gate3.get("approved") is True and bool(evidence.gate3.get("approved_by"))
-    if evidence.gate3.get("version") != env.version:
-        return Rule("gate3", "fail", f"Freigabe gilt für {evidence.gate3.get('version')}, nicht {env.version}")
     return Rule("gate3", "pass" if approved else "fail",
                 f"freigegeben von {evidence.gate3['approved_by']}" if approved else "nicht freigegeben")
 

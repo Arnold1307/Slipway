@@ -14,6 +14,7 @@ Status: Entwurf · 12.12.2026
 # environments/production/shop-backend.yaml
 service: shop-backend
 version: 3.3.0
+gate3_ref: SHOP-123                 # SpecLab WorkItem-Key, UUID oder Merge-Commit-SHA
 image: ghcr.io/arnold1307/shop-backend
 artifact_digest: sha256:ab12…
 config:
@@ -47,7 +48,7 @@ target: { kind: compose-ssh, host_var: DEPLOY_HOST }
 | provenance | Foundry / Sigstore | `gh attestation verify <image>@<digest> --signer-workflow <owner>/Foundry/.github/workflows/build-attest.yml` |
 | tests | Crucible | `GET /api/v1/gates?digest=` |
 | security | Aegis | `GET /api/v1/gates/{digest}?environment=` |
-| gate3 | SpecLab | `GET /api/releases/{version}/gates/3` (besteht, WS-22 T3) |
+| gate3 | SpecLab | `GET /api/releases/{gate3_ref}/gates/3` (WorkItem-Key, UUID oder Merge-Commit-SHA; separat von der SemVer `version`) |
 | error_budget | Sentinel | `GET /api/v1/error-budget/{service}` |
 
 ## Ereignisse
@@ -60,6 +61,8 @@ target: { kind: compose-ssh, host_var: DEPLOY_HOST }
 | `build.completed` | konsumiert (Feed) | Bot-PR für `dev`/`staging` |
 | `slo.budget_exhausted` | konsumiert (Feed) | Hinweis im offenen Promotion-PR |
 | `vulnerability.detected` | konsumiert (Feed) | Hinweis an betroffenen Umgebungen; kein automatischer Rollback |
+
+Slipway persistiert erzeugte Ereignisse zuerst lokal. Beim expliziten Aufruf `deploy --deliver-events-to <URL>` startet es anschließend `sdlc-events send` aus `sdlc-contracts`; Zugangsdaten kommen aus `SDLC_EVENTS_TOKEN` und `SDLC_TENANT_ID`. Fehlschlag oder fehlendes Sender-Programm lassen den lokalen Beleg bestehen, melden den Zustellfehler und lösen keinen Rollback eines gesunden Deploys aus. Ohne Option erfolgt keine Netz-Zustellung.
 
 ## Änderungen bei Nachbarn
 
