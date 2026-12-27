@@ -76,12 +76,13 @@ def run(env: Environment, log: list[dict], decision: dict, up: Up, probe: Callab
         return False, [], "ROLLOUT FEHLGESCHLAGEN, es gibt keine vorige Version"
     version, digest = before["payload"]["release_id"].split("@")[1], before["payload"]["image_digest"]
     restored = up(env, f"{env.image}@{digest}") and probe()
+    if not restored:
+        return False, [], f"ROLLBACK auf {version} ausgeführt, der Dienst ist trotzdem NICHT gesund"
+
     environment.update(env.path, version, digest)
     event = events.build("release.rolled_back", {
         "release_id": env.release_id, "service": env.service, "environment": env.name,
         "from_version": f"v{env.version}", "to_version": f"v{version}", "trigger": "health",
         "reason": "Dienst wurde im Prüffenster nicht gesund", "from_digest": env.digest, "to_digest": digest,
         "deployment_id": deployment}, key=deployment)
-    if not restored:
-        return False, [event], f"ROLLBACK auf {version} ausgeführt, der Dienst ist trotzdem NICHT gesund"
     return False, [event], f"zurück auf {version}, Umgebungsdatei angepasst (bitte committen)"

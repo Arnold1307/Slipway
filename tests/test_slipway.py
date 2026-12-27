@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 
 from slipway import deploy, environment, events, flags, migrations, notes, policy
-from slipway.cli import main
+from slipway.cli import _NoRedirect, _gate3_from_api, main
 
 TODAY = date(2026, 12, 22)
 NEW, OLD = "sha256:" + "a" * 64, "sha256:" + "b" * 64
@@ -18,16 +18,28 @@ artifact_digest: {digest}
 
 @pytest.fixture
 def env(tmp_path):
-    def make(name="production", version="3.3.0", digest=NEW, extra=""):
+    def make(name="production", version="3.3.0", digest=NEW, extra="", gate3_ref=None):
         path = tmp_path / "environments" / name / "shop.yaml"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(YAML.format(version=version, digest=digest) + extra, encoding="utf-8")
+        contents = YAML.format(version=version, digest=digest)
+        if gate3_ref:
+            contents += f"gate3_ref: {gate3_ref}\n"
+        path.write_text(contents + extra, encoding="utf-8")
         return environment.load(path)
     return make
 
 
 def event(event_type, at="2026-12-20T10:00:00Z", **payload):
     return events.build(event_type, payload, key=f"{at}{payload}", occurred_at=at)
+
+
+class FixedOpener:
+    def __init__(self, response):
+        self.response = response
+
+    def open(self, _request, timeout):
+        assert timeout == 10
+        return self.response
 
 
 def deployed(name, version, digest, commit="1" * 40, at="2026-12-19T10:00:00Z"):
@@ -86,6 +98,115 @@ def test_every_missing_proof_blocks(env, changes, rule, result):
     rules = policy.check(target, evidence(**changes), target.path.parent, TODAY)
     assert [(r.id, r.result) for r in rules if r.result != "pass"] == [(rule, result)]
     assert policy.decide(target, rules)["decision"] == "deny"
+
+
+def test_gate3_matches_the_spec_lab_reference_not_the_semver(env):
+    target = env(gate3_ref="SHOP-123")
+    given = evidence(gate3={"version": "SHOP-123", "gate": 3, "status": "approved"})
+    assert results(target, given)["gate3"] == "pass"
+    given = evidence(gate3={"version": "SHOP-123", "gate": 2, "status": "approved"})
+    assert results(target, given)["gate3"] == "fail"
+
+
+def test_gate3_api_uses_https_encoded_reference_and_bearer_secret(monkeypatch, env):
+    target = env(gate3_ref="SHOP/123")
+    seen = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def read(self):
+            return b'{"version":"SHOP/123","gate":3,"status":"approved"}'
+
+    class Opener:
+        def open(self, request, timeout):
+            seen["url"] = request.full_url
+            seen["authorization"] = request.get_header("Authorization")
+            seen["timeout"] = timeout
+            return Response()
+
+    def fake_build_opener(handler):
+        assert isinstance(handler, _NoRedirect)
+        assert handler.redirect_request(None, None, 302, "Found", {}, "https://elsewhere.example/") is None
+        return Opener()
+
+    monkeypatch.setenv("SPECLAB_TOKEN", "test-token")
+    monkeypatch.setattr("slipway.cli.build_opener", fake_build_opener)
+    assert _gate3_from_api(target, "https://speclab.example/api")["status"] == "approved"
+    assert seen == {
+        "url": "https://speclab.example/api/releases/SHOP%2F123/gates/3",
+        "authorization": "Bearer test-token",
+        "timeout": 10,
+    }
+
+
+@pytest.mark.parametrize("base_url, token, reference", [
+    ("http://speclab.example/api", "secret", "SHOP-123"),
+    ("https://user:pass@speclab.example/api", "secret", "SHOP-123"),
+    ("https://speclab.example/api", "", "SHOP-123"),
+    ("https://speclab.example/api", "secret", None),
+])
+def test_gate3_api_fails_closed_without_secure_complete_configuration(monkeypatch, env, base_url, token, reference):
+    target = env(gate3_ref=reference)
+    monkeypatch.setenv("SPECLAB_TOKEN", token)
+    with pytest.raises(ValueError):
+        _gate3_from_api(target, base_url)
+
+
+def test_gate3_api_rejects_a_response_for_another_reference(monkeypatch, env):
+    target = env(gate3_ref="SHOP-123")
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def read(self):
+            return b'{"version":"SHOP-OTHER","gate":3,"status":"approved"}'
+
+    monkeypatch.setenv("SPECLAB_TOKEN", "test-token")
+    monkeypatch.setattr("slipway.cli.build_opener", lambda *_args, **_kwargs: FixedOpener(Response()))
+    with pytest.raises(ValueError, match="keinen passenden Gate-3-Status"):
+        _gate3_from_api(target, "https://speclab.example/api")
+
+
+def test_cli_uses_live_gate3_but_still_blocks_without_other_proofs(monkeypatch, env, tmp_path, capsys):
+    target = env(gate3_ref="SHOP-123")
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def read(self):
+            return b'{"version":"SHOP-123","gate":3,"status":"approved"}'
+
+    monkeypatch.setenv("SPECLAB_TOKEN", "test-token")
+    monkeypatch.setattr("slipway.cli.build_opener", lambda *_args, **_kwargs: FixedOpener(Response()))
+    result = main([
+        "check", str(target.path), "--events", str(tmp_path / "events.jsonl"),
+        "--gate3-api", "https://speclab.example/api",
+    ])
+    assert result == 1
+    assert "pass        gate3" in capsys.readouterr().out
+
+
+def test_production_cli_requires_a_gate3_api(monkeypatch, env, tmp_path, capsys):
+    monkeypatch.delenv("SPECLAB_RELEASE_API", raising=False)
+    target = env(gate3_ref="SHOP-123")
+    result = main(["check", str(target.path), "--events", str(tmp_path / "events.jsonl")])
+    assert result == 1
+    output = capsys.readouterr().out
+    assert "unavailable gate3" in output
+    assert "BLOCKIERT" in output
 
 
 def test_ak6_fix_for_an_incident_passes_an_exhausted_budget(env):
@@ -164,8 +285,11 @@ def test_ak4_unhealthy_release_goes_back_to_the_previous_version(env):
 
 
 def test_failed_rollback_and_missing_previous_version_are_loud(env):
+    target = env()
     log = [deployed("production", "3.2.0", OLD), BUILD]
-    assert "NICHT gesund" in deploy.run(env(), log, ALLOW, lambda *_: True, lambda: False)[2]
+    success, emitted, message = deploy.run(target, log, ALLOW, lambda *_: True, lambda: False)
+    assert not success and emitted == [] and "NICHT gesund" in message
+    assert environment.load(target.path).digest == NEW
     success, emitted, message = deploy.run(env(), [BUILD], ALLOW, lambda *_: False, lambda: True)
     assert not success and emitted == [] and "keine vorige Version" in message
 
@@ -225,3 +349,32 @@ def test_cli_blocks_without_evidence(env, tmp_path, capsys):
     assert "BLOCKIERT" in capsys.readouterr().out
     assert main(["check", str(env("dev").path), "--events", str(tmp_path / "leer.jsonl")]) == 0
     assert main(["check", str(tmp_path / "fehlt.yaml"), "--events", "x"]) == 2
+
+
+@pytest.mark.parametrize("send_status, expected", [(0, 0), (1, 2)])
+def test_deploy_sends_after_persisting_events_without_rolling_back_on_send_failure(
+        monkeypatch, env, tmp_path, capsys, send_status, expected):
+    target = env("dev", extra="health: {url: http://health.example}\ntarget: {compose_file: compose.yml}\n")
+    event_path, state_path = tmp_path / "events.jsonl", tmp_path / "sent.txt"
+    events.append(event_path, BUILD)
+    monkeypatch.setattr("slipway.cli.deploy.compose_up", lambda *_args: True)
+    monkeypatch.setattr("slipway.cli.deploy.healthy", lambda *_args: True)
+    calls = []
+
+    def send(command, check):
+        calls.append((command, check))
+        return subprocess.CompletedProcess(command, send_status)
+
+    monkeypatch.setattr("slipway.cli.subprocess.run", send)
+    result = main([
+        "deploy", str(target.path), "--events", str(event_path), "--deliver-events-to", "https://mcp.example",
+        "--event-delivery-state", str(state_path),
+    ])
+    assert result == expected
+    assert calls == [([
+        "sdlc-events", "send", str(event_path), "--url", "https://mcp.example", "--state", str(state_path),
+    ], False)]
+    log = events.read(event_path)
+    assert any(item["event_type"] == "release.deployed" for item in log)
+    if send_status:
+        assert "wird nicht zurückgerollt" in capsys.readouterr().err
