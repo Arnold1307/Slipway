@@ -7,7 +7,7 @@ name = "sdlc-slipway"
 version = "0.1.0"
 description = "Deploy-Freigabe aus Belegen, mit Rollback"
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 requires-python = ">=3.12"
 dependencies = ["PyYAML>=6.0.5"]
 
