@@ -4,6 +4,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -53,9 +54,14 @@ events.append(
                                       "image_digest": DIGEST}, key="staging"))
 provenance = write("provenance.json", [{"verificationResult": {"statement": {
     "subject": [{"digest": {"sha256": "ab" * 32}}]}}}])
-gate3 = write("gate3.json", {"version": "3.3.0", "approved": True, "approved_by": "rita@example.org"})
+production.write_text(production.read_text(encoding="utf-8") + "gate3_ref: SHOP-DEMO-123\n", encoding="utf-8")
 budget = write("budget.json", {"service": "shop-backend", "status": "ok"})
-run(0, "check", production, "--events", log, "--provenance", provenance, "--gate3", gate3, "--budget", budget)
+print("\nDemo: SpecLab antwortet mit einer lokalen Gate-3-Freigabe (API gemockt).")
+with patch("slipway.cli._gate3_from_api", return_value={
+    "version": "SHOP-DEMO-123", "gate": 3, "status": "approved"
+}):
+    run(0, "check", production, "--events", log, "--provenance", provenance,
+        "--gate3-api", "https://speclab.example/api", "--budget", budget)
 
 write("db/V7__storno.sql", "ALTER TABLE orders ADD COLUMN cancelled_at timestamptz;\n"
                            "ALTER TABLE orders DROP COLUMN state;\n")

@@ -2,9 +2,13 @@
 
 import argparse
 import json
+import os
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
+from urllib.parse import quote, urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from slipway import deploy, environment, events, flags, migrations, notes, policy
 
@@ -20,7 +24,8 @@ def _parser() -> argparse.ArgumentParser:
     gate.add_argument("--provenance", type=Path, help="Ausgabe von gh attestation verify --format json")
     gate.add_argument("--attestation-repo", help="Herkunft live prüfen: owner/repo")
     gate.add_argument("--signer-workflow", help="owner/repo/.github/workflows/build.yml")
-    gate.add_argument("--gate3", type=Path, help="JSON: version, approved, approved_by")
+    gate.add_argument("--gate3-api", default=os.environ.get("SPECLAB_RELEASE_API"),
+                      help="SpecLab-API-Basis-URL; nutzt SPECLAB_TOKEN aus der Umgebung")
     gate.add_argument("--budget", type=Path, help="JSON aus sentinel budget")
     gate.add_argument("--incident", help="Fix für diesen Incident, erlaubt Deploy bei erschöpftem Budget")
     gate.add_argument("--override", metavar="GRUND")
@@ -31,6 +36,9 @@ def _parser() -> argparse.ArgumentParser:
 
     rollout = commands.add_parser("deploy", parents=[gate], help="prüfen, ausrollen, bei Fehlern zurück")
     rollout.add_argument("--repo", type=Path, help="Quell-Repo für Aufgaben und Anforderungen im Ereignis")
+    rollout.add_argument("--deliver-events-to", help="Ereignisse nach dem lokalen Schreiben an diese company-mcp-URL senden")
+    rollout.add_argument("--event-delivery-state", type=Path, default=Path("out/events-sent.txt"),
+                         help="Zustellungsstatus für sdlc-events (Standard: out/events-sent.txt)")
 
     step = commands.add_parser("promote", help="Artefakt in die nächste Umgebung übernehmen")
     step.add_argument("source", type=Path)
@@ -52,13 +60,42 @@ def _json(path: Path | None):
     return json.loads(path.read_text(encoding="utf-8")) if path else None
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _gate3_from_api(env, base_url: str) -> dict:
+    if not env.gate3_ref:
+        raise ValueError(f"{env.path}: gate3_ref fehlt; SpecLab kann die SemVer nicht auflösen")
+    token = os.environ.get("SPECLAB_TOKEN")
+    if not token:
+        raise ValueError("SPECLAB_TOKEN fehlt; Gate 3 kann nicht abgefragt werden")
+    parsed = urlparse(base_url)
+    if (parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password
+            or parsed.query or parsed.fragment):
+        raise ValueError("SPECLAB_RELEASE_API muss eine HTTPS-Basis-URL sein")
+    endpoint = f"{base_url.rstrip('/')}/releases/{quote(env.gate3_ref, safe='')}/gates/3"
+    request = Request(endpoint, headers={"Authorization": f"Bearer {token}", "Accept": "application/json"})
+    with build_opener(_NoRedirect()).open(request, timeout=10) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    if not isinstance(result, dict) or result.get("version") != env.gate3_ref or result.get("gate") != 3:
+        raise ValueError("SpecLab lieferte keinen passenden Gate-3-Status")
+    if result.get("status") not in ("approved", "pending"):
+        raise ValueError("SpecLab lieferte einen unbekannten Gate-3-Status")
+    return result
+
+
 def _decide(args, env, log) -> dict:
     provenance = _json(args.provenance)
     if args.attestation_repo:
         if not args.signer_workflow:
             raise ValueError("--attestation-repo braucht --signer-workflow")
         provenance = policy.verify_attestation(env, args.attestation_repo, args.signer_workflow)
-    evidence = policy.Evidence(log, provenance, _json(args.gate3), _json(args.budget), args.incident)
+    gate3 = None
+    if args.gate3_api and env.name == "production":
+        gate3 = _gate3_from_api(env, args.gate3_api)
+    evidence = policy.Evidence(log, provenance, gate3, _json(args.budget), args.incident)
     override = {"reason": args.override, "by": args.override_by, "author": args.author} if args.override else None
     decision = policy.decide(env, policy.check(env, evidence, args.root, date.today()), override)
     print(f"{env.release_id} -> {env.name}")
@@ -89,7 +126,28 @@ def _deploy(args, env, log, decision) -> int:
         flags.active(args.root / env.flags) if env.flags else [])
     events.append(args.events, *emitted)
     print(message)
+    delivered = _deliver_events(args)
+    if not delivered:
+        return 2
     return 0 if success else 1
+
+
+def _deliver_events(args) -> bool:
+    if not args.deliver_events_to:
+        return True
+    command = ["sdlc-events", "send", str(args.events), "--url", args.deliver_events_to,
+               "--state", str(args.event_delivery_state)]
+    try:
+        result = subprocess.run(command, check=False)
+    except OSError as error:
+        print(f"Ereignisse bleiben lokal in {args.events}; Zustellung konnte nicht gestartet werden: {error}",
+              file=sys.stderr)
+        return False
+    if result.returncode:
+        print(f"Ereignisse bleiben lokal in {args.events}; sdlc-events endete mit {result.returncode}. "
+              "Der Deploy wird nicht zurückgerollt.", file=sys.stderr)
+        return False
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -116,3 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError, KeyError) as error:
         print(f"Fehler: {error}", file=sys.stderr)
         return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

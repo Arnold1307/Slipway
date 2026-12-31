@@ -11,7 +11,8 @@ ORDER = {"staging": "dev", "production": "staging"}
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 SECRET_NAME = re.compile(r"PASSWORD|SECRET|TOKEN|PRIVATE_KEY|API_?KEY", re.IGNORECASE)
-KNOWN = {"service", "version", "image", "artifact_digest", "config", "secrets", "flags", "health", "target", "tests"}
+KNOWN = {"service", "version", "gate3_ref", "image", "artifact_digest", "config", "secrets", "flags", "health",
+         "target", "tests"}
 STAGES = {"staging": ["unit", "service", "contract"], "production": ["unit", "service", "contract", "e2e"]}
 
 
@@ -27,6 +28,7 @@ class Environment:
     target: dict = field(default_factory=dict)
     flags: str | None = None
     tests: list[str] = field(default_factory=list)
+    gate3_ref: str | None = None
 
     @property
     def release_id(self) -> str:
@@ -49,6 +51,8 @@ def load(path: Path) -> Environment:
     errors += [f"{key} fehlt" for key in ("service", "version", "image", "artifact_digest") if not data.get(key)]
     if data.get("version") and not VERSION.fullmatch(str(data["version"])):
         errors.append("version muss MAJOR.MINOR.PATCH sein")
+    if "gate3_ref" in data and (not isinstance(data["gate3_ref"], str) or not data["gate3_ref"].strip()):
+        errors.append("gate3_ref muss ein nichtleerer SpecLab-Releaseverweis sein")
     if data.get("artifact_digest") and not DIGEST.fullmatch(str(data["artifact_digest"])):
         errors.append("artifact_digest muss sha256: und 64 Hex-Zeichen haben")
     for key, value in (data.get("config") or {}).items():
@@ -58,7 +62,7 @@ def load(path: Path) -> Environment:
         raise ValueError(f"{path}: {'; '.join(errors)}")
     return Environment(path, name, data["service"], str(data["version"]), data["image"], data["artifact_digest"],
                        data.get("health") or {}, data.get("target") or {}, data.get("flags"),
-                       data.get("tests") or STAGES.get(name, []))
+                       data.get("tests") or STAGES.get(name, []), data.get("gate3_ref"))
 
 
 def update(path: Path, version: str, digest: str) -> None:

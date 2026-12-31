@@ -13,5 +13,5 @@ Read [the engineering guide](../../../docs/engineering-guide.md) and all files i
 2. Preserve requirement identifiers and update interface/event contracts and architecture where affected.
 3. Trace artifact handoff and deployment transitions, including failure or rollback behavior where specified.
 4. Distinguish proposed gates/environments from working automation; do not include credentials or real deployment targets.
-5. Check links and run `git diff --check`. This repository currently contains no executable deployment platform.
+5. Compare each claim with `src/` and the README section "Grenzen": the specs describe more than the code does. Run `pytest`, `python demo/run_demo.py` and `git diff --check`, and check Markdown links.
 
