@@ -9,10 +9,10 @@ description = "Deploy-Freigabe aus Belegen, mit Rollback"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
-dependencies = ["PyYAML>=6"]
+dependencies = ["PyYAML>=6.0.5"]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["pytest>=9.2"]
 
 [project.scripts]
 slipway = "slipway.cli:main"
