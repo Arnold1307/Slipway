@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from slipway import flags
+from slipway import criteria, flags
 from slipway.environment import Environment
 
 
@@ -71,6 +71,18 @@ def _tests(env: Environment, evidence: Evidence) -> Rule:
     return Rule("tests", "pass", f"{', '.join(env.tests)} grün")
 
 
+def _criteria(env: Environment, evidence: Evidence, root: Path) -> Rule:
+    """Grüne Stufen reichen nicht: Jedes verlangte Kriterium braucht einen grünen Test für dieses Artefakt."""
+    spec = criteria.read(root / env.spec)
+    events = [_latest(evidence, "test.completed", stage=stage, artifact_digest=env.digest) for stage in env.tests]
+    red, missing = criteria.evaluate(spec, [event["payload"] for event in events if event])
+    if red:
+        return Rule("criteria", "fail", f"widerlegt: {', '.join(red)}")
+    if missing:
+        return Rule("criteria", "unavailable", f"ohne Beleg: {', '.join(missing)}")
+    return Rule("criteria", "pass", f"belegt: {', '.join(spec.required)}")
+
+
 def _security(env: Environment, evidence: Evidence) -> Rule:
     event = _latest(evidence, "security.gate_evaluated", artifact_digest=env.digest, environment=env.name)
     if event is None:
@@ -123,6 +135,8 @@ def check(env: Environment, evidence: Evidence, root: Path, today: date) -> list
         rules = []
     else:
         rules = [_provenance(env, evidence), _tests(env, evidence), _security(env, evidence)]
+        if env.spec:
+            rules.insert(2, _criteria(env, evidence, root))
     if env.name == "production":
         rules += [_promoted(env, evidence), _gate3(env, evidence), _budget(env, evidence)]
     if env.flags:

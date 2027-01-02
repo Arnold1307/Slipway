@@ -38,6 +38,8 @@ slipway migrations backend/src/main/resources/db/migration
 | `slipway migrations <ordner>` | SQL finden, das einen Rollback bricht |
 | `slipway notes --from …` | Release-Notiz aus Commits |
 
+**Belege je Kriterium:** Steht in der Umgebungsdatei `spec: pfad/zur/spec.md` (relativ zu `--root`), verlangt Slipway ab Staging für jedes kritische Kriterium einen grünen Test zu genau dieser Prüfsumme. Nennt die Spec kein kritisches Kriterium, gilt das für alle. Die Belege kommen aus `criteria_evidence` in `test.completed`, zum Beispiel von `crucible run --spec … --digest … --events …`.
+
 Exit-Codes: `0` in Ordnung, `1` Befund, `2` Fehler im Aufruf oder in einer Datei.
 
 Slipway schreibt Ereignisse nach `sdlc-event/v1` zuerst lokal in eine Datei (`--events`). `deploy --deliver-events-to https://…` ruft danach den gemeinsamen `sdlc-events`-Sender aus [sdlc-contracts](https://github.com/Arnold1307/sdlc-contracts) auf; dafür müssen `SDLC_EVENTS_TOKEN` und `SDLC_TENANT_ID` gesetzt und die CLI installiert sein. Fehlt die Zustellung, bleiben Ereignisse lokal und Slipway meldet den Fehler, ohne einen gesunden Deploy zurückzurollen.
@@ -59,6 +61,7 @@ steps:
 
 - Ziel ist Docker Compose, lokal oder über `docker_host: ssh://…`. Kubernetes übernimmt besser Argo CD.
 - Gate 3 wird für `production` ausschließlich live über HTTPS aus SpecLab abgefragt (`gate3_ref` ist ein WorkItem-Key, eine UUID oder Merge-Commit-SHA, nicht die SemVer). Die API-Basis kommt aus `SPECLAB_RELEASE_API`, das separate SpecLab-Bearer-Token aus `SPECLAB_TOKEN`; fehlende oder nicht passende Antworten blockieren. Es gibt keinen dateibasierten CLI-Ersatz für die Produktionsfreigabe. Fehlerbudget und übrige Nachweise kommen weiterhin als Datei bzw. Ereignis.
+- Ohne `spec` in der Umgebungsdatei prüft Slipway nur, ob Tests rot sind. Ein Kriterium ganz ohne Test fällt dann nicht auf. Je Umgebungsdatei geht eine Spec.
 - Datenbankänderungen macht ein Rollback nicht rückgängig. Deshalb gibt es `migrations`.
 - Kein Einsatz auf einem echten Server belegt, nur lokal.
 

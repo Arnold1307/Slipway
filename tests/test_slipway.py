@@ -100,6 +100,66 @@ def test_every_missing_proof_blocks(env, changes, rule, result):
     assert policy.decide(target, rules)["decision"] == "deny"
 
 
+SPEC = """---
+format: factory-spec/v1
+ref: 'SPEC-7'
+---
+### AK-1
+- **Kritisch** ja
+### AK-2
+### AK-3
+- **Kritisch** ja
+"""
+
+
+def proof(*items, stage="unit", at="2026-12-20T10:00:00Z", digest=NEW):
+    return event("test.completed", at, stage=stage, artifact_digest=digest, counts={"failed": 0},
+                 criteria_evidence=[{"criterion_id": c, "test": t, "status": s} for c, t, s in items])
+
+
+AK1, AK3 = ("AK-1", "SPEC-7#AK-1 a", "passed"), ("AK-3", "[AK-3] b", "passed")
+
+
+@pytest.mark.parametrize("items, result, detail", [
+    ([proof(AK1), proof(AK3, stage="e2e")], "pass", "belegt: AK-1, AK-3"),
+    ([proof(AK1)], "unavailable", "ohne Beleg: AK-3"),
+    ([], "unavailable", "ohne Beleg: AK-1, AK-3"),
+    ([proof(AK1, AK3, digest=OLD)], "unavailable", "ohne Beleg: AK-1, AK-3"),
+    ([proof(AK1, ("AK-3", "x", "flaky"))], "unavailable", "ohne Beleg: AK-3"),
+    ([proof(AK1, ("AK-3", "x", "skipped"))], "unavailable", "ohne Beleg: AK-3"),
+    ([proof(AK1, ("AK-3", "SPEC-9#AK-3", "passed"))], "unavailable", "ohne Beleg: AK-3"),
+    ([proof(AK1, AK3), proof(("AK-3", "x", "failed"), stage="e2e")], "fail", "widerlegt: AK-3"),
+    ([proof(AK1, AK3), proof(AK1, at="2026-12-21T10:00:00Z")], "unavailable", "ohne Beleg: AK-3")])
+def test_every_critical_criterion_needs_a_green_test(env, items, result, detail):
+    target = env(extra="spec: spec.md\n")
+    (target.path.parent / "spec.md").write_text(SPEC, encoding="utf-8")
+    # Die übrigen Stufen sind grün, sagen aber nichts über Kriterien.
+    given = evidence(events=[event("test.completed", "2026-12-01T10:00:00Z", stage=s, artifact_digest=NEW,
+                                   counts={"failed": 0}) for s in ("unit", "service", "contract", "e2e")]
+                     + [security(), deployed("staging", "3.3.0", NEW), *items])
+    rules = policy.check(target, given, target.path.parent, TODAY)
+    assert [(r.result, r.detail) for r in rules if r.id == "criteria"] == [(result, detail)]
+    assert policy.decide(target, rules)["decision"] == ("allow" if result == "pass" else "deny")
+
+
+def test_a_spec_without_critical_criteria_requires_all(env):
+    target = env("staging", extra="spec: spec.md\n")
+    (target.path.parent / "spec.md").write_text("### AK-1\n### AK-2\n", encoding="utf-8")
+    rules = policy.check(target, evidence(events=[proof(AK1)]), target.path.parent, TODAY)
+    assert [r.detail for r in rules if r.id == "criteria"] == ["ohne Beleg: AK-2"]
+
+
+def test_a_missing_or_empty_spec_is_an_error(env):
+    target = env(extra="spec: fehlt.md\n")
+    with pytest.raises(OSError):
+        policy.check(target, evidence(), target.path.parent, TODAY)
+    (target.path.parent / "fehlt.md").write_text("nichts", encoding="utf-8")
+    with pytest.raises(ValueError, match="AK-"):
+        policy.check(target, evidence(), target.path.parent, TODAY)
+    with pytest.raises(ValueError, match="spec muss"):
+        env(extra="spec: ''\n")
+
+
 def test_gate3_matches_the_spec_lab_reference_not_the_semver(env):
     target = env(gate3_ref="SHOP-123")
     given = evidence(gate3={"version": "SHOP-123", "gate": 3, "status": "approved"})
